@@ -114,7 +114,7 @@
             <div id="nextBossSummary" class="bg-gradient-to-br from-amber-500/10 via-slate-900 to-emerald-500/10 border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-black text-amber-300">⏰ 다음 출현 보스</h2>
-                    <span class="text-[10px] text-slate-400">어비스·필드 통합 · 한국 시간</span>
+                    <span class="text-[10px] text-slate-400">어비스·필드·던전 통합 · 한국 시간</span>
                 </div>
                 <div id="nextBossSummaryContent" class="space-y-3"></div>
                 <p class="text-[10px] text-slate-500">저장된 설정 기준 예상 순서 · 기준 시각 미등록 보스 제외 · 상세 설정은 아래 보스 카드에서 변경</p>
@@ -167,6 +167,10 @@
                 <p class="text-xs text-slate-400">모든 필드 보스 시각은 한국 시간(KST) 기준 · 위의 알림 설정 공통 적용 · 수정 후 ‘적용’을 눌러 공유</p>
             </div>
             <div id="fieldBossList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            <h3 class="font-bold text-sky-300 bg-slate-900 border border-sky-500/30 rounded-xl p-4">🏰 일반 던전 보스 · 한국 시간</h3>
+            <div id="dungeonBossList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            <h3 class="font-bold text-violet-300 bg-slate-900 border border-violet-500/30 rounded-xl p-4">🗓️ 주간 던전 보스 · 한국 시간</h3>
+            <div id="weeklyDungeonBossList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
         </section>
 
         <!-- ================= [탭 3] 길드레이드 (사다리 타기 포함) ================= -->
@@ -403,11 +407,15 @@
                 { id: 3, name: "전사킹", note: "딜러" }
             ],
             memberLastUpdate: "기록 없음",
+            bossCatalogVersion:20261218,
             fieldBosses: defaultFieldBosses(),
+            dungeonBosses:defaultDungeonBosses(),
+            weeklyDungeonBosses:defaultWeeklyDungeonBosses(),
             bosses: [
                 { id: 1, name: '어비스 (바리탄)', cycleHours: 4, cycleMinutes: 0, lastKill: getDefaultObject() },
                 { id: 2, name: '어비스 (엘다르)', cycleHours: 8, cycleMinutes: 0, lastKill: getDefaultObject() },
-                { id: 3, name: '어비스 (카스티아)', cycleHours: 12, cycleMinutes: 0, lastKill: getDefaultObject() }
+                { id: 3, name: '어비스 (카스티아/80)', cycleHours: 12, cycleMinutes: 0, lastKill: getDefaultObject() },
+                { id:4,name:'어비스 (카스티아/95)',cycleHours:16,cycleMinutes:0,lastKill:getDefaultObject() }
             ],
             alertOffset: 10,
             popupToggle: true,
@@ -441,13 +449,70 @@
             db.ref('kingSystemData').set(globalData);
         }
 
+        function scheduledDefaults(list) {
+            return list.map(boss=>({mode:boss.mode || (boss.weekday===undefined?'interval':'weekly'),hours:0,minutes:0,basis:'',weekday:0,hour:21,minute:0,updatedAt:'',...boss}));
+        }
+        function defaultFieldBosses() {
+            return scheduledDefaults([
+                {name:'Lv.65 뒤틀린 레마넌트',hours:8}, {name:'Lv.70 뒤틀린 베나토리아',hours:8},
+                {name:'Lv.75 뒤틀린 샤렌나',hours:10}, {name:'Lv.80 뒤틀린 칼리브락스',hours:12},
+                {name:'Lv.85 뒤틀린 아르칸다르',hours:12}, {name:'Lv.90 뒤틀린 벨카르',hours:15},
+                {name:'Lv.90 사바토',weekday:5}, {name:'Lv.95 말록',weekday:6}, {name:'Lv.99 샤를레',weekday:0},
+                {name:'Lv.100 라벤나',weekday:3}, {name:'Lv.105 바솔로뮤',weekday:4}, {name:'Lv.110 타론',weekday:1}
+            ]);
+        }
+        function defaultDungeonBosses() {
+            return scheduledDefaults([
+                {name:'Lv.75 라세리엔',mode:'daily',hour:20,minute:30},
+                {name:'Lv.85 툴칸',weekday:3,hour:22}, {name:'Lv.100 발락헤이즈',weekday:0,hour:22},
+                {name:'Lv.115 제누스',weekday:5,hour:22}
+            ]);
+        }
+        function defaultWeeklyDungeonBosses() {
+            return scheduledDefaults([{name:'Lv.100 아스녹시엘',weekday:4,hour:22},{name:'Lv.110 카시엘',weekday:6,hour:22}]);
+        }
+        function scheduledBossEntries() {
+            return [['fieldBosses','필드','🌍','fieldBossList'],['dungeonBosses','일반 던전','🏰','dungeonBossList'],['weeklyDungeonBosses','주간 던전','🗓️','weeklyDungeonBossList']]
+                .flatMap(([key,label,icon,container])=>(globalData[key]||[]).map((boss,localIndex)=>({boss,key,label,icon,container,localIndex})));
+        }
+        function migrateBossCatalog(data) {
+            if (!data || data.bossCatalogVersion===20261218) return data;
+            const copy=JSON.parse(JSON.stringify(data));
+            copy.bossCatalogBackup20261218=copy.bossCatalogBackup20261218 || {bosses:copy.bosses||[],fieldBosses:copy.fieldBosses||[]};
+            const old=Array.isArray(copy.bosses)?copy.bosses:[];
+            copy.bosses=[
+                old[0] || {id:1,name:'어비스 (바리탄)',cycleHours:4,cycleMinutes:0,lastKill:getDefaultObject()},
+                old[1] || {id:2,name:'어비스 (엘다르)',cycleHours:8,cycleMinutes:0,lastKill:getDefaultObject()},
+                {...(old[2]||{id:3,cycleHours:12,cycleMinutes:0,lastKill:getDefaultObject()}),name:'어비스 (카스티아/80)'},
+                {id:4,name:'어비스 (카스티아/95)',cycleHours:16,cycleMinutes:0,lastKill:getDefaultObject()}
+            ];
+            copy.fieldBosses=defaultFieldBosses();
+            copy.dungeonBosses=defaultDungeonBosses();
+            copy.weeklyDungeonBosses=defaultWeeklyDungeonBosses();
+            copy.bossCatalogVersion=20261218;
+            return copy;
+        }
+        let bossCatalogMigrationRunning=false;
+        async function ensureBossCatalog() {
+            if (bossCatalogMigrationRunning) return;
+            bossCatalogMigrationRunning=true;
+            try { await db.ref('kingSystemData').transaction(value=>value && value.bossCatalogVersion!==20261218?migrateBossCatalog(value):undefined,undefined,false); }
+            catch(error) {alert('보스 목록 업데이트를 저장하지 못했습니다. 연결 상태와 저장 권한을 확인한 뒤 새로고침해주세요.');}
+            finally {bossCatalogMigrationRunning=false;}
+        }
+
         db.ref('kingSystemData').on('value', (snapshot) => {
             const val = snapshot.val();
             if (val) {
+                if (val.bossCatalogVersion!==20261218) { ensureBossCatalog(); return; }
+                globalData.bossCatalogVersion=val.bossCatalogVersion;
+                if (val.bossCatalogBackup20261218) globalData.bossCatalogBackup20261218=val.bossCatalogBackup20261218;
+                globalData.dungeonBosses=val.dungeonBosses || defaultDungeonBosses();
+                globalData.weeklyDungeonBosses=val.weeklyDungeonBosses || defaultWeeklyDungeonBosses();
                 if (val.members) globalData.members = val.members;
                 if (val.memberLastUpdate) globalData.memberLastUpdate = val.memberLastUpdate;
                 if (val.bosses) globalData.bosses = val.bosses;
-                globalData.fieldBosses = defaultFieldBosses().map((boss, index) => ({...boss, ...((val.fieldBosses || [])[index] || {})}));
+                globalData.fieldBosses = val.fieldBosses || defaultFieldBosses();
                 if (val.alertOffset !== undefined) globalData.alertOffset = val.alertOffset;
                 if (val.popupToggle !== undefined) globalData.popupToggle = val.popupToggle;
                 if (val.soundToggle !== undefined) globalData.soundToggle = val.soundToggle;
@@ -730,6 +795,7 @@
 
             globalData.bosses.forEach((boss, index) => {
                 if (!boss.lastKill) boss.lastKill = getDefaultObject();
+                const hasBasis=boss.lastKill.lastApplied!=='기록 없음';
                 const baseTime = getTimestamp(boss.lastKill);
                 const totalCycleMinutes = (boss.cycleHours * 60) + boss.cycleMinutes;
                 const cycleMs = (totalCycleMinutes > 0 ? totalCycleMinutes : 1) * 60 * 1000;
@@ -744,7 +810,7 @@
                 }
                 const secondSpawn = nextSpawn + cycleMs;
 
-                checkAlerts(boss.name, nextSpawn, alertOffset);
+                if(hasBasis) checkAlerts(boss.name, nextSpawn, alertOffset);
 
                 const diff = nextSpawn - now;
                 const hours = Math.floor(diff / (1000 * 60 * 60));
@@ -769,12 +835,12 @@
                         <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/80 mb-3 text-center">
                             <div class="text-[10px] text-slate-400 mb-0.5">다음 젠까지 남은 시간</div>
                             <div class="text-xl font-black text-amber-400 font-mono">
-                                ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}
+                                ${hasBasis ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}` : '기준 시각 입력 필요'}
                             </div>
                         </div>
                         <div class="space-y-1 text-[11px] mb-3 bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/50">
-                            <div class="flex justify-between text-slate-300"><span class="text-slate-400">1순위:</span><span class="font-semibold text-amber-300">${new Date(nextSpawn).toLocaleString()}</span></div>
-                            <div class="flex justify-between text-slate-300"><span class="text-slate-400">2순위:</span><span class="text-slate-400">${new Date(secondSpawn).toLocaleString()}</span></div>
+                            <div class="flex justify-between text-slate-300"><span class="text-slate-400">1순위:</span><span class="font-semibold text-amber-300">${hasBasis?new Date(nextSpawn).toLocaleString():'미등록'}</span></div>
+                            <div class="flex justify-between text-slate-300"><span class="text-slate-400">2순위:</span><span class="text-slate-400">${hasBasis?new Date(secondSpawn).toLocaleString():'미등록'}</span></div>
                             <div class="flex justify-between text-slate-400 pt-1 border-t border-slate-800/60 text-[10px]">
                                 <span>최종 적용:</span><span class="text-amber-200/90 font-medium">${lastAppliedStr}</span>
                             </div>
@@ -1672,16 +1738,13 @@
         }
 
 
-        function defaultFieldBosses() {
-            return [
-                {name:'Lv.40 레마넌트', hours:8}, {name:'Lv.50 베나토리아', hours:8},
-                {name:'Lv.60 샤렌나', hours:10}, {name:'Lv.70 칼리브락스', hours:12},
-                {name:'Lv.75 아르칸다르', hours:12}, {name:'Lv.80 벨카르', hours:15},
-                {name:'Lv.85 사바토', weekday:5}, {name:'Lv.90 말록', weekday:6},
-                {name:'Lv.99 샤를레', weekday:0}
-            ].map(boss => ({mode: boss.weekday === undefined ? 'interval' : 'weekly', minutes:0, basis:'', hour:21, minute:0, updatedAt:'', ...boss}));
-        }
         function nextFieldSpawn(boss, now = Date.now()) {
+            if (boss.mode === 'daily') {
+                const kst=new Date(now+9*3600000);
+                let next=Date.UTC(kst.getUTCFullYear(),kst.getUTCMonth(),kst.getUTCDate(),Number(boss.hour),Number(boss.minute))-9*3600000;
+                if(next<=now) next+=86400000;
+                return next;
+            }
             if (boss.mode === 'weekly') {
                 const kst = new Date(now + 9 * 3600000);
                 const today = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3600000;
@@ -1702,15 +1765,17 @@
         const fieldBossSaving = new Set();
         function captureFieldDraft(index) {
             const get = key => document.getElementById(`field_${key}_${index}`).value;
+            document.getElementById(`field_weekday_${index}`).classList.toggle('hidden',get('mode')==='daily');
             fieldBossDrafts[index] = {mode:get('mode'), hours:get('hours'), minutes:get('minutes'), basis:get('basis'), weekday:get('weekday'), hour:get('hour'), minute:get('minute')};
             document.getElementById(`field_interval_${index}`).classList.toggle('hidden', get('mode') !== 'interval');
-            document.getElementById(`field_weekly_${index}`).classList.toggle('hidden', get('mode') !== 'weekly');
-            document.getElementById(`field_now_${index}`).textContent = get('mode') === 'weekly' ? '🕒 현재 요일·시각으로 적용' : '🕒 지금 시각으로 적용';
+            document.getElementById(`field_weekly_${index}`).classList.toggle('hidden', get('mode') === 'interval');
+            document.getElementById(`field_now_${index}`).textContent = get('mode') === 'weekly' ? '🕒 현재 요일·시각으로 적용' : get('mode')==='daily'?'🕒 현재 시각으로 매일 적용':'🕒 지금 시각으로 적용';
         }
         function renderFieldBosses() {
-            const container = document.getElementById('fieldBossList');
-            container.replaceChildren();
-            (globalData.fieldBosses || []).forEach((boss, index) => {
+            ['fieldBossList','dungeonBossList','weeklyDungeonBossList'].forEach(id=>document.getElementById(id).replaceChildren());
+            scheduledBossEntries().forEach((entry,index)=>{
+                const boss=entry.boss;
+                const container=document.getElementById(entry.container);
                 const draft = fieldBossDrafts[index] || boss;
                 const card = document.createElement('div');
                 card.id = `field_card_${index}`;
@@ -1723,7 +1788,7 @@
                 body.className = 'space-y-3 text-xs';
                 body.innerHTML = `
                     <div class="bg-slate-950 rounded-xl p-3 text-center space-y-1"><div class="text-slate-400 text-[10px]">다음 젠까지 남은 시간</div><div id="field_count_${index}" class="text-xl font-black font-mono text-emerald-300"></div><div id="field_next_${index}" class="text-[11px] text-slate-300"></div><div id="field_second_${index}" class="text-[10px] text-slate-500"></div></div>
-                    <label class="flex items-center justify-between gap-2">출현 방식<select id="field_mode_${index}" class="bg-slate-950 rounded border border-slate-700 p-1"><option value="interval">주기형</option><option value="weekly">매주 요일형</option></select></label>
+                    <label class="flex items-center justify-between gap-2">출현 방식<select id="field_mode_${index}" class="bg-slate-950 rounded border border-slate-700 p-1"><option value="interval">주기형</option><option value="weekly">매주 요일형</option><option value="daily">매일 시각형</option></select></label>
                     <div id="field_interval_${index}" class="space-y-2">
                         <div class="flex flex-wrap items-center gap-1">젠 주기 <input id="field_hours_${index}" aria-label="주기 시간" type="number" min="0" max="8760" class="w-14 bg-slate-950 border border-slate-700 rounded p-1">시간 <input id="field_minutes_${index}" aria-label="주기 분" type="number" min="0" max="59" class="w-12 bg-slate-950 border border-slate-700 rounded p-1">분</div>
                         <label class="block text-slate-400">기준 시각 (한국 시간)<input id="field_basis_${index}" type="datetime-local" class="block w-full min-w-0 mt-1 bg-slate-950 border border-slate-700 rounded p-2 text-slate-200"></label>
@@ -1741,12 +1806,13 @@
                     input.addEventListener('change',()=>captureFieldDraft(index));
                 });
                 document.getElementById(`field_interval_${index}`).classList.toggle('hidden', draft.mode !== 'interval');
-                document.getElementById(`field_weekly_${index}`).classList.toggle('hidden', draft.mode !== 'weekly');
+                document.getElementById(`field_weekly_${index}`).classList.toggle('hidden', draft.mode === 'interval');
+                document.getElementById(`field_weekday_${index}`).classList.toggle('hidden',draft.mode==='daily');
                 const button = document.getElementById(`field_apply_${index}`);
                 button.disabled = fieldBossSaving.has(index);
                 button.addEventListener('click',()=>applyFieldBoss(index));
                 const nowButton = document.getElementById(`field_now_${index}`);
-                nowButton.textContent = draft.mode === 'weekly' ? '🕒 현재 요일·시각으로 적용' : '🕒 지금 시각으로 적용';
+                nowButton.textContent = draft.mode === 'weekly' ? '🕒 현재 요일·시각으로 적용' : draft.mode==='daily'?'🕒 현재 시각으로 매일 적용':'🕒 지금 시각으로 적용';
                 nowButton.disabled = fieldBossSaving.has(index);
                 nowButton.addEventListener('click',()=>applyFieldNow(index));
                 document.getElementById(`field_status_${index}`).textContent = boss.updatedAt ? `최종 적용: ${fieldTime(boss.updatedAt)}` : '아직 적용 기록이 없습니다.';
@@ -1762,7 +1828,8 @@
             const mode = document.getElementById(`field_mode_${index}`).value;
             if (mode === 'weekly' && !confirm('매주 출현 일정을 현재 한국 요일·시각으로 변경할까요? 적용 후 다음 출현은 다음 주 같은 요일·시각입니다.')) return;
             const values = fieldNowValues();
-            const keys = mode === 'weekly' ? ['weekday','hour','minute'] : ['basis'];
+            if(mode==='daily' && !confirm('매일 출현 시각을 현재 한국 시각으로 변경할까요? 다음 출현은 내일 같은 시각입니다.')) return;
+            const keys = mode === 'weekly' ? ['weekday','hour','minute'] : mode==='daily'?['hour','minute']:['basis'];
             keys.forEach(key=>document.getElementById(`field_${key}_${index}`).value=values[key]);
             await applyFieldBoss(index);
         }
@@ -1771,7 +1838,8 @@
             if (fieldBossSaving.has(index)) return;
             captureFieldDraft(index);
             const draft = fieldBossDrafts[index];
-            const boss = {...globalData.fieldBosses[index], ...draft};
+            const entry=scheduledBossEntries()[index];
+            const boss = {...entry.boss, ...draft};
             const integer = (value,min,max) => value !== '' && Number.isInteger(Number(value)) && Number(value)>=min && Number(value)<=max;
             if (boss.mode === 'interval') {
                 if (!integer(boss.hours,0,8760) || !integer(boss.minutes,0,59) || Number(boss.hours)*60+Number(boss.minutes)<=0 || !boss.basis || !Number.isFinite(Date.parse(boss.basis+'+09:00'))) { alert('양수인 젠 주기와 유효한 기준 시각을 입력해주세요. 분은 0~59로 입력하세요.'); return; }
@@ -1782,8 +1850,8 @@
             document.getElementById(`field_apply_${index}`).disabled = true;
             document.getElementById(`field_now_${index}`).disabled = true;
             try {
-                await db.ref(`kingSystemData/fieldBosses/${index}`).set(boss);
-                globalData.fieldBosses[index] = boss;
+                await db.ref(`kingSystemData/${entry.key}/${entry.localIndex}`).set(boss);
+                globalData[entry.key][entry.localIndex] = boss;
                 if (fieldBossDrafts[index] === draft) delete fieldBossDrafts[index];
                 renderFieldBosses();
                 document.getElementById(`field_status_${index}`).textContent = '✓ 저장했습니다. 다른 접속자에게도 공유됩니다.';
@@ -1792,7 +1860,8 @@
         }
         function tickFieldBosses() {
             const now = Date.now();
-            (globalData.fieldBosses || []).forEach((boss,index) => {
+            scheduledBossEntries().forEach((entry,index) => {
+                const boss=entry.boss;
                 const count = document.getElementById(`field_count_${index}`);
                 if (!count) return;
                 const next = nextFieldSpawn(boss,now);
@@ -1800,11 +1869,11 @@
                 const seconds = Math.max(0,Math.floor((next-now)/1000));
                 count.textContent = [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
                 document.getElementById(`field_next_${index}`).textContent = `다음: ${fieldTime(next)}`;
-                const cycle = boss.mode === 'weekly' ? 7*86400000 : (boss.hours*60+boss.minutes)*60000;
+                const cycle = boss.mode === 'weekly' ? 7*86400000 : boss.mode==='daily'?86400000: (boss.hours*60+boss.minutes)*60000;
                 document.getElementById(`field_second_${index}`).textContent = `그다음: ${fieldTime(next+cycle)}`;
                 const offset = Math.min(60,Math.max(1,Number(globalData.alertOffset)||10));
                 document.getElementById(`field_card_${index}`).classList.toggle('border-emerald-400', next-now<=offset*60000);
-                if (typeof Notification !== 'undefined') checkAlerts('필드 '+boss.name,next,offset);
+                if (typeof Notification !== 'undefined') checkAlerts(entry.label+' '+boss.name,next,offset);
                 else if (next-now>0 && next-now<=offset*60000 && !notifiedKeys['field-'+index+'-'+next]) { notifiedKeys['field-'+index+'-'+next]=true; playBeep(); }
             });
         }
@@ -1876,11 +1945,12 @@
                 const spawn = base>now ? base : base+(Math.floor((now-base)/cycle)+1)*cycle;
                 upcoming.push({id:'abyss-'+index, name:boss.name, group:'어비스', icon:'⚔️', spawn});
             });
-            (globalData.fieldBosses || []).forEach((boss,index) => {
+            scheduledBossEntries().forEach(entry => {
+                const boss=entry.boss;
                 if (!boss) return;
                 const spawn = nextFieldSpawn(boss,now);
                 if (spawn===null || !Number.isFinite(spawn) || spawn<=now) return;
-                upcoming.push({id:'field-'+index, name:boss.name, group:'필드', icon:'🌍', spawn});
+                upcoming.push({id:entry.key+'-'+entry.localIndex,name:boss.name,group:entry.label,icon:entry.icon,spawn});
             });
             return upcoming.sort((a,b)=>a.spawn-b.spawn || a.id.localeCompare(b.id));
         }
