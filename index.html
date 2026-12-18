@@ -48,6 +48,7 @@
                         class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200">
                     🏆 길드 경쟁전
                 </button>
+                <button onclick="switchTab('ladderGame')" id="btn-ladderGame" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200">🪜 사다리 게임</button>
             </div>
         </header>
 
@@ -248,12 +249,10 @@
                 </div>
 
 
-                <div class="bg-slate-950 border border-orange-500/30 rounded-xl p-4 space-y-2">
-                    <h3 class="font-bold text-orange-300">🎁 참석 확정 후 아이템 분배</h3>
-                    <p class="text-xs text-slate-400">참석자를 선택하고 ‘참석 확정 및 아카이브 기록’을 누르세요. 아래 회차 기록에서 아이템 이름만 입력해 추첨할 수 있습니다. 각 아이템 1개 · 같은 회차에서 1인 1개</p>
-                    <div id="legacyRaidDistribution"></div>
+                <div class="bg-slate-950 border border-violet-500/30 rounded-xl p-4 text-xs text-slate-300 space-y-2">
+                    <p>참석 명단을 확정하면 아래 히스토리에 저장됩니다. 아이템 분배는 새 ‘사다리 게임’ 탭에서 해당 회차를 불러와 진행하세요.</p>
+                    <button onclick="switchTab('ladderGame')" class="px-3 py-2 bg-violet-600 rounded-lg font-bold">🪜 사다리 게임으로 이동</button>
                 </div>
-
                 <div class="space-y-3 pt-4 border-t border-slate-800">
                     <h3 class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                         📜 주차별 레이드 참여 히스토리 (아카이브)
@@ -375,6 +374,33 @@
                 </div>
 
             </div>
+        </section>
+
+        <section id="tab-ladderGame" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-violet-500/30 rounded-2xl p-5 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="text-xl font-black text-violet-300">🪜 KING 사다리 게임</h2><p class="text-xs text-slate-400 mt-1">명단 불러오기 → 아이템 입력 → 사다리 만들기 → 경로 보기 → 결과 확정·복사</p></div><button id="lgAdmin" onclick="toggleLadderAdmin()" class="px-4 py-2 bg-indigo-600 rounded-xl text-xs font-bold">관리자 진행</button></div>
+                <div id="lgEditor" class="hidden space-y-4">
+                    <div class="flex flex-wrap gap-2"><select id="lgSource" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs" aria-label="참여 명단 선택"></select><button onclick="importLadderParticipants()" class="px-3 py-2 bg-violet-600 rounded-lg font-bold text-xs">👥 명단 불러오기</button></div>
+                    <p id="lgSourceHint" class="text-xs text-slate-400"></p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="space-y-2"><span class="text-sm font-bold text-violet-200">참가자 · 한 줄에 한 명</span><textarea id="lgNames" rows="6" placeholder="길드원A&#10;길드원B&#10;길드원C" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm"></textarea></label>
+                        <label class="space-y-2"><span class="text-sm font-bold text-amber-200">아이템 · 한 줄에 하나, 각각 1개</span><textarea id="lgItems" rows="6" placeholder="전설 무기&#10;장비 상자" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm"></textarea></label>
+                    </div>
+                    <p class="text-xs text-slate-400">한 사람당 아이템 하나 · 남는 인원은 미당첨 · 회차 명단을 불러오면 해당 회차의 기존 당첨자는 자동 제외</p>
+                    <button id="lgBuild" onclick="buildLadderGame()" class="w-full py-3 bg-violet-500 hover:bg-violet-400 text-white rounded-xl font-black">✨ 새 사다리 만들기</button>
+                </div>
+                <p id="lgStatus" role="status" aria-live="polite" class="text-xs text-slate-300">관리자 진행을 누르면 명단을 불러오고 게임을 시작할 수 있습니다.</p>
+            </div>
+            <div id="lgArena" class="hidden bg-slate-900 border border-violet-500/30 rounded-2xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3"><p id="lgProgress" class="text-sm font-bold text-violet-200"></p><div class="flex items-center gap-2"><select id="lgSpeed" class="bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs" aria-label="진행 속도"><option value="1">보통 속도</option><option value="2">빠르게</option><option value="4">아주 빠르게</option></select><button id="lgRunAll" onclick="runAllLadderPlayers()" class="px-4 py-2 bg-amber-500 text-slate-950 rounded-lg text-xs font-black">▶ 전체 진행</button></div></div>
+                <p class="text-xs text-slate-400">상단 닉네임을 누르면 그 사람의 경로가 재생됩니다. 인원이 많으면 사다리를 좌우로 움직여보세요.</p>
+                <div id="lgScroll" class="overflow-x-auto rounded-xl bg-slate-950 border border-slate-800"><svg id="lgSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="참가자별 사다리 경로" style="display:block;max-width:none"></svg></div>
+                <div id="lgResults" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                <div class="flex flex-wrap gap-2"><button id="lgConfirm" onclick="saveLadderGame()" class="hidden px-4 py-3 bg-emerald-600 rounded-xl text-sm font-bold">✓ 결과 확정 및 공유</button><button id="lgCopy" onclick="copyLadderGame()" class="hidden px-4 py-3 bg-orange-500 text-slate-950 rounded-xl text-sm font-bold">📋 카카오톡 결과 복사</button></div>
+                <textarea id="lgCopyText" readonly rows="8" aria-label="공유용 게임 결과" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs"></textarea>
+                <p class="text-[11px] text-slate-500">게임 화면은 이 기기에서 재생됩니다. 확정한 결과는 다른 접속자에게도 공유됩니다.</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"><h3 class="font-bold text-violet-200">📜 확정된 사다리 결과</h3><div id="lgSaved" class="space-y-3"></div></div>
         </section>
 
     </div>
@@ -517,6 +543,7 @@
                 if (val.popupToggle !== undefined) globalData.popupToggle = val.popupToggle;
                 if (val.soundToggle !== undefined) globalData.soundToggle = val.soundToggle;
                 if (val.raid) globalData.raid = val.raid;
+                globalData.ladderGames=val.ladderGames||{};
                 if (val.competition) {
                     globalData.competition = val.competition;
                     if (!globalData.competition.participants) globalData.competition.participants = [];
@@ -535,13 +562,19 @@
                 renderFieldBosses();
                 renderRaid();
                 renderCompetition();
+                refreshLadderSources();refreshSavedLadderGames();
             } else {
                 saveToServer();
             }
         });
 
         function switchTab(tabName) {
-            ['members', 'bossTimer', 'guildRaid', 'competition'].forEach(t => {
+            if(tabName==='ladderGame') {
+                const password=prompt('사다리 게임은 관리자 전용입니다. 비밀번호를 입력하세요:');
+                if(password===null)return;
+                if(password!=='king'){alert('비밀번호가 틀렸습니다.');return;}
+            }
+            ['members', 'bossTimer', 'guildRaid', 'competition', 'ladderGame'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`btn-${t}`).className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200";
             });
@@ -552,9 +585,11 @@
                 members: 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20', 
                 bossTimer: 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20', 
                 guildRaid: 'bg-orange-500 text-slate-950 shadow-lg shadow-orange-500/20',
-                competition: 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                competition: 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20',
+                ladderGame: 'bg-violet-500 text-white shadow-lg shadow-violet-500/20'
             };
             activeBtn.className = `px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${colors[tabName]}`;
+            if(tabName==='ladderGame' && !isLadderAdmin)toggleLadderAdmin(true);
         }
 
         // 페이지 최초 로딩 시 '보스 젠타임' 탭 표시
@@ -978,169 +1013,18 @@
         }
 
 
-        const raidDistributionUI = new Map();
-        let raidArchiveSaving = false;
-        function raidHistoryKey(item) {
-            return item.id || JSON.stringify([item.dateStr, item.savedAt, item.participants]);
-        }
-        function raidDistributionState(item) {
-            const key = raidHistoryKey(item);
-            if (!raidDistributionUI.has(key)) raidDistributionUI.set(key, {open:false, input:'', draft:null, busy:false, status:''});
-            return raidDistributionUI.get(key);
-        }
-        function raidUniqueParticipants(item) { return [...new Set(item.participants || [])]; }
-        function raidAwards(item) { return item.distributionAwards || []; }
-        function raidRemaining(item) {
-            const won = new Set(raidAwards(item).map(row => row.name));
-            return raidUniqueParticipants(item).filter(name => !won.has(name));
-        }
-        function raidDistributionSignature(item) {
-            return JSON.stringify([raidUniqueParticipants(item).sort(), raidAwards(item)]);
-        }
-        function raidNewId() {
-            return 'raid-' + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-        }
-        function raidDistributionText(item) {
-            return ['[KING] 길드레이드 아이템 분배 결과', `일정: ${item.dateStr}`, `참석: ${raidUniqueParticipants(item).length}명`, '', '🎁 확정된 당첨 결과',
-                ...raidAwards(item).map((row,i) => `${i+1}. ${row.item} → ${row.name}${memberClassText(row.name)}`), '',
-                `미수령 (${raidRemaining(item).length}명): ${raidRemaining(item).map(name=>name+memberClassText(name)).join(', ') || '없음'}`,
-                ...(item.distributionUpdatedAt ? ['', `최종 확정: ${new Date(item.distributionUpdatedAt).toLocaleString('ko-KR')}`] : [])].join('\n');
-        }
-        function raidDistributionButton(label, handler, muted = false) {
-            const button = document.createElement('button');
-            button.type = 'button'; button.textContent = label;
-            button.className = muted ? 'px-3 py-2 rounded-lg border border-slate-600 text-slate-200 text-xs hover:bg-slate-800' : 'px-3 py-2 rounded-lg bg-orange-500 text-slate-950 font-bold text-xs hover:bg-orange-400 disabled:opacity-40';
-            button.addEventListener('click', handler);
-            return button;
-        }
-        function makeRaidDistributionDraft(item, input) {
-            const items = input.split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
-            if (!items.length) throw new Error('아이템 이름을 한 줄에 하나씩 입력해주세요.');
-            const names = raidRemaining(item);
-            if (items.length > names.length) throw new Error(`아이템은 ${items.length}개, 미수령자는 ${names.length}명입니다. 한 사람당 한 개만 받을 수 있습니다.`);
-            for (let i=names.length-1; i>0; i--) {
-                const j = Math.floor(Math.random()*(i+1));
-                [names[i],names[j]] = [names[j],names[i]];
-            }
-            return {signature:raidDistributionSignature(item), rows:items.map((item,i)=>({item,name:names[i]}))};
-        }
-        function runRaidArchiveDraw(item) {
-            if (!isRaidEdit) return;
-            const state = raidDistributionState(item);
-            if (state.busy) return;
-            try {
-                if (state.draft && !confirm('미리보기를 다시 추첨할까요? 이미 확정한 결과는 유지됩니다.')) return;
-                state.draft = makeRaidDistributionDraft(item,state.input);
-                state.status = '미리보기입니다. 확인 후 확정해야 저장됩니다.';
-            } catch (error) { state.status = error.message; }
-            renderRaid();
-        }
-        async function confirmRaidArchiveDraw(item) {
-            if (!isRaidEdit) return;
-            const state = raidDistributionState(item);
-            if (state.busy || !state.draft) return;
-            if (!confirm('이 결과를 해당 회차에 확정할까요? 당첨자는 이번 회차의 추가 추첨에서 제외됩니다.')) return;
-            const draft = state.draft;
-            const id = item.id || raidNewId();
-            const key = raidHistoryKey(item);
-            const confirmedAt = new Date().toISOString();
-            state.busy = true; state.status = '결과를 저장하고 있습니다.'; renderRaid();
-            try {
-                const result = await db.ref('kingSystemData/raid').transaction(raid => {
-                    if (!raid) return;
-                    const history = raid.history || [];
-                    const matches = history.filter(entry => raidHistoryKey(entry) === key);
-                    if (matches.length !== 1) return;
-                    const target = matches[0];
-                    if (raidDistributionSignature(target) !== draft.signature) return;
-                    const available = new Set(raidRemaining(target));
-                    if (draft.rows.some(row=>!available.has(row.name)) || new Set(draft.rows.map(row=>row.name)).size !== draft.rows.length) return;
-                    target.id = id;
-                    target.distributionAwards = [...raidAwards(target), ...draft.rows.map(row=>({...row, confirmedAt}))];
-                    target.distributionUpdatedAt = confirmedAt;
-                    return raid;
-                }, undefined, false);
-                if (!result.committed) {
-                    state.draft = null;
-                    state.status = '다른 관리자가 기록을 변경했거나 대상 기록을 찾을 수 없습니다. 최신 기록을 확인하고 다시 추첨해주세요.';
-                } else {
-                    globalData.raid = result.snapshot.val();
-                    state.input = ''; state.draft = null; state.status = '✓ 결과를 저장했습니다. 이 회차의 추가 추첨에서 기존 당첨자는 자동 제외됩니다.';
-                    raidDistributionUI.set(id,state);
-                }
-            } catch(error) { state.status = '저장하지 못했습니다. 연결 상태와 저장 권한을 확인한 뒤 다시 확정해주세요.'; }
-            finally { state.busy = false; renderRaid(); }
-        }
-        function renderRaidArchiveDistribution(box, item) {
-            const state = raidDistributionState(item);
-            if (state.draft && state.draft.signature !== raidDistributionSignature(item) && !state.busy) {
-                state.draft = null; state.status = '확정된 기록이 변경되어 미리보기를 취소했습니다. 다시 추첨해주세요.';
-            }
-            const section = document.createElement('div');
-            section.className = 'border-t border-orange-500/20 pt-3 space-y-3';
-            const summary = document.createElement('p');
-            summary.className = 'font-bold text-orange-300';
-            summary.textContent = `🎁 분배 완료 ${raidAwards(item).length}개 · 미수령 ${raidRemaining(item).length}명`;
-            section.appendChild(summary);
-            const awards = document.createElement('div'); awards.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
-            raidAwards(item).forEach(row => {
-                const line = document.createElement('div');
-                line.className = 'bg-orange-500/10 border border-orange-500/20 rounded-lg px-3 py-2 text-orange-200 break-all';
-                line.textContent = `${row.item} → ${row.name}${memberClassText(row.name)}`;
-                awards.appendChild(line);
-            });
-            section.appendChild(awards);
-            const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-2';
-            if (isRaidEdit) {
-                const toggle = raidDistributionButton(state.open ? '입력 닫기' : raidAwards(item).length ? '🎁 아이템 추가 분배' : '🎁 아이템 분배',()=>{state.open=!state.open;renderRaid();});
-                toggle.disabled = state.busy;
-                actions.appendChild(toggle);
-            }
-            section.appendChild(actions);
-            if (raidAwards(item).length) {
-                const text = document.createElement('textarea');
-                text.readOnly = true; text.rows = 6; text.value = raidDistributionText(item);
-                text.setAttribute('aria-label','카카오톡 공유용 확정 결과');
-                text.className = 'w-full rounded-lg bg-slate-900 border border-slate-700 p-3 text-xs text-slate-300';
-                actions.appendChild(raidDistributionButton('📋 카카오톡 결과 복사',async()=>{
-                    try { await navigator.clipboard.writeText(raidDistributionText(item)); status.textContent = '✓ 복사했습니다. 카카오톡에 붙여넣으세요.'; }
-                    catch(error) {text.focus();text.select();status.textContent='텍스트를 선택했습니다. Ctrl+C 또는 길게 눌러 복사해주세요.';}
-                },true));
-                section.appendChild(text);
-            }
-            if (state.open && isRaidEdit) {
-                const panel = document.createElement('div'); panel.className='bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-3';
-                const guide = document.createElement('p');guide.className='text-slate-300 leading-relaxed';
-                guide.textContent = `이 회차에 기록된 참석자만 대상입니다. 기존 당첨자 제외 · 추첨 가능 ${raidRemaining(item).length}명 · 각 아이템 1개 · 1인 1개`;
-                panel.appendChild(guide);
-                const label = document.createElement('label'); label.className='block space-y-2';
-                const caption = document.createElement('span');caption.textContent='아이템 이름만 한 줄에 하나씩 입력';label.appendChild(caption);
-                const input = document.createElement('textarea');input.rows=4; input.value=state.input; input.disabled=state.busy;
-                input.placeholder='전설 무기\n강화석\n장비 상자';input.className='w-full rounded-lg border border-slate-600 bg-slate-950 p-3 text-sm';
-                const count = document.createElement('p');count.className='text-slate-400';
-                const refreshCount = () => {count.textContent=`입력 아이템 ${state.input.split(/\r?\n/).filter(line=>line.trim()).length}개 / 미수령 ${raidRemaining(item).length}명`;};
-                input.addEventListener('input',()=>{state.input=input.value; state.draft=null;preview.replaceChildren();refreshCount();});
-                label.appendChild(input);panel.appendChild(label);panel.appendChild(count);refreshCount();
-                const run = raidDistributionButton('🎲 추첨 미리보기',()=>runRaidArchiveDraw(item));run.disabled=state.busy || !raidRemaining(item).length;panel.appendChild(run);
-                const preview = document.createElement('div');preview.className='space-y-2';
-                if (state.draft) {
-                    const heading = document.createElement('p');heading.className='font-bold text-orange-300';heading.textContent='🎲 미리보기 · 아직 확정되지 않았습니다';preview.appendChild(heading);
-                    state.draft.rows.forEach(row=>{const line=document.createElement('p');line.textContent=`${row.item} → ${row.name}${memberClassText(row.name)}`;preview.appendChild(line);});
-                    const confirmButton=raidDistributionButton('✓ 결과 확정 및 저장',()=>confirmRaidArchiveDraw(item));confirmButton.disabled=state.busy;preview.appendChild(confirmButton);
-                }
-                panel.appendChild(preview);section.appendChild(panel);
-            }
-            const status = document.createElement('p');status.setAttribute('role','status');status.className='text-xs text-slate-400';status.textContent=state.status;section.appendChild(status);
-            box.appendChild(section);
-        }
-        function renderLegacyRaidDistribution() {
-            const container = document.getElementById('legacyRaidDistribution');container.replaceChildren();
-            const result = globalData.raid.ladderResult;
-            if (!result || !result.rows) return;
-            const details = document.createElement('details');details.className='text-xs text-slate-400';
-            const summary=document.createElement('summary');summary.textContent='이전 방식의 마지막 추첨 결과 보기 (회차 기록과 별도 보관)';details.appendChild(summary);
-            const text=document.createElement('textarea');text.readOnly=true;text.rows=5;text.className='w-full mt-2 p-3 bg-slate-950 rounded-lg';
-            text.value=[`[KING] 이전 추첨 결과`,result.schedule||'',...result.rows.map(row=>`${row.item} → ${row.name}`)].join('\n');details.appendChild(text);container.appendChild(details);
+        let raidArchiveSaving=false;
+        function raidHistoryKey(item) { return item.id || JSON.stringify([item.dateStr,item.savedAt,item.participants]); }
+        function raidUniqueParticipants(item) { return [...new Set(item.participants||[])]; }
+        function raidAwards(item) { return item.distributionAwards||[]; }
+        function raidRemaining(item) { const won=new Set(raidAwards(item).map(row=>row.name));return raidUniqueParticipants(item).filter(name=>!won.has(name)); }
+        function raidDistributionSignature(item) { return JSON.stringify([raidUniqueParticipants(item).sort(),raidAwards(item)]); }
+        function raidNewId() { return 'raid-'+(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)); }
+        function renderRaidArchiveDistribution(box,item) {
+            if(!raidAwards(item).length)return;
+            const details=document.createElement('details');details.className='border-t border-orange-500/20 pt-2 text-xs';
+            const summary=document.createElement('summary');summary.className='cursor-pointer text-orange-300';summary.textContent=`🎁 저장된 분배 내역 ${raidAwards(item).length}개 · 미수령 ${raidRemaining(item).length}명`;details.appendChild(summary);
+            raidAwards(item).forEach(row=>{const p=document.createElement('p');p.className='py-1 text-slate-300';p.textContent=`${row.item} → ${row.name}${memberClassText(row.name)}`;details.appendChild(p);});box.appendChild(details);
         }
         async function saveCurrentRaidToHistory() {
             if (!isRaidEdit || raidArchiveSaving) return;
@@ -1162,7 +1046,7 @@
                     return raid;
                 },undefined,false);
                 if (!result.committed) {alert('참석 명단이 변경되었습니다. 명단을 확인한 뒤 다시 확정해주세요.');return;}
-                globalData.raid=result.snapshot.val();raidDistributionState(item).open=true;renderRaid();
+                globalData.raid=result.snapshot.val();renderRaid();refreshLadderSources();
                 document.getElementById('raidHistoryContainer').scrollIntoView({behavior:'smooth',block:'start'});
             } catch(error) {alert('참석 명단을 저장하지 못했습니다. 연결 상태와 저장 권한을 확인한 뒤 다시 시도해주세요.');}
             finally {raidArchiveSaving=false;}
@@ -1178,7 +1062,6 @@
 
         function renderRaid() {
             const raid = globalData.raid;
-            renderLegacyRaidDistribution();
             document.getElementById('raidLastUpdate').innerText = raid.lastUpdate || "기록 없음";
             const scheduleText = `${raid.year || 2026}년 ${raid.month || 11}월 ${raid.day || 5}일 ${String(raid.hour || 21).padStart(2,'0')}:${String(raid.minute || 0).padStart(2,'0')}`;
             document.getElementById('raidScheduleDisplay').innerText = scheduleText;
@@ -1988,6 +1871,208 @@
         }
         renderNextBossSummary();
         setInterval(renderNextBossSummary,1000);
+        let isLadderAdmin=false;
+        let ladderSession=null;
+        let ladderAnimating=false;
+        let ladderAuto=false;
+        let ladderSaving=false;
+        let ladderImported=null;
+        let ladderSourceOptions=[];
+        function lgStatus(text) { document.getElementById('lgStatus').textContent=text; }
+        function toggleLadderAdmin(alreadyVerified=false) {
+            if(ladderAnimating || ladderAuto || ladderSaving) return;
+            if(!isLadderAdmin && !alreadyVerified && prompt('관리자 비밀번호를 입력하세요:')!==ADMIN_PASSWORD) {lgStatus('비밀번호를 확인해주세요.');return;}
+            isLadderAdmin=!isLadderAdmin;
+            document.getElementById('lgEditor').classList.toggle('hidden',!isLadderAdmin);
+            document.getElementById('lgAdmin').textContent=isLadderAdmin?'진행 모드 종료':'관리자 진행';
+            refreshLadderSources();updateLadderGameControls();
+            if(isLadderAdmin && !document.getElementById('lgNames').value.trim()) {
+                const latest=(globalData.raid.history||[])[0];
+                if(latest)document.getElementById('lgSource').value=raidHistoryKey(latest);
+                importLadderParticipants(false);
+            }
+        }
+        function refreshLadderSources() {
+            const select=document.getElementById('lgSource');
+            if(!select) return;
+            const selected=select.value;
+            ladderSourceOptions=[{key:'current',label:'현재 길드레이드 참여자',names:[...(globalData.raid.participants||[])]},
+                ...(globalData.raid.history||[]).map((item,index)=>({key:raidHistoryKey(item),label:`${index===0?'최근 회차 · ':''}${item.dateStr} · 참석 ${(item.participants||[]).length}명`,names:raidRemaining(item),item}))];
+            select.replaceChildren();
+            ladderSourceOptions.forEach((entry,index)=>{const option=document.createElement('option');option.value=entry.key;option.textContent=entry.label;select.appendChild(option);});
+            select.value=ladderSourceOptions.some(entry=>entry.key===selected)?selected:(ladderSourceOptions[1]?.key||'current');
+        }
+        function importLadderParticipants(ask=true) {
+            if(!isLadderAdmin || ladderAnimating || ladderAuto || ladderSaving) return;
+            if(ask && (ladderSession || document.getElementById('lgNames').value.trim()) && !confirm('선택한 명단으로 참가자를 다시 불러올까요? 미확정 게임은 초기화됩니다.')) return;
+            const entry=ladderSourceOptions.find(option=>option.key===document.getElementById('lgSource').value);
+            if(!entry) return;
+            ladderImported=entry.item?{key:entry.key,signature:raidDistributionSignature(entry.item),dateStr:entry.item.dateStr}:null;
+            document.getElementById('lgNames').value=[...new Set(entry.names)].join('\n');
+            document.getElementById('lgSourceHint').textContent=entry.item?`${entry.label} · 기존 당첨 ${raidAwards(entry.item).length}명 제외 · 추첨 가능 ${entry.names.length}명`:`현재 선택된 참여자 ${entry.names.length}명을 불러왔습니다. 확정 회차와 연결되지 않는 일반 게임입니다.`;
+            ladderSession=null;document.getElementById('lgArena').classList.add('hidden');
+            lgStatus('명단을 불러왔습니다. 아이템을 입력하고 사다리를 만들어주세요.');updateLadderGameControls();
+        }
+        function createLadderModel(names,items,random=Math.random) {
+            if(names.length<2 || names.length>40) throw new Error('참가자는 2~40명으로 입력해주세요.');
+            if(new Set(names).size!==names.length) throw new Error('같은 닉네임이 두 번 들어 있습니다. 중복을 지워주세요.');
+            if(!items.length || items.length>names.length) throw new Error('아이템을 1개 이상, 참가자 수 이하로 입력해주세요.');
+            if([...names,...items].some(value=>[...value].length>50)) throw new Error('닉네임과 아이템 이름은 각각 50자 이하로 입력해주세요.');
+            const slots=items.map(label=>({label,won:true}));
+            while(slots.length<names.length) slots.push({label:'미당첨',won:false});
+            for(let i=slots.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
+            const rungs=[];
+            for(let row=0;row<38;row++) {
+                for(let col=0;col<names.length-1;col++) {
+                    if(random()<0.34){rungs.push({row,col});col++;}
+                }
+            }
+            const x=col=>70+col*125, y=row=>110+row*10;
+            const traces=names.map((name,start)=>{
+                let col=start;const points=[[x(col),85]];
+                for(let row=0;row<38;row++) {
+                    points.push([x(col),y(row)]);
+                    const rung=rungs.find(r=>r.row===row&&(r.col===col||r.col+1===col));
+                    if(rung){col=rung.col===col?col+1:col-1;points.push([x(col),y(row)]);}
+                }
+                points.push([x(col),510]);
+                return {name,points,end:col,item:slots[col].label,won:slots[col].won};
+            });
+            return {names:[...names],items:[...items],rungs,slots,traces,revealed:[],width:140+(names.length-1)*125,height:590};
+        }
+        function buildLadderGame() {
+            if(!isLadderAdmin||ladderAnimating||ladderAuto||ladderSaving)return;
+            if(ladderSession && !confirm('새 사다리를 만들까요? 미확정 결과는 사라집니다. 확정 기록은 유지됩니다.'))return;
+            const lines=id=>document.getElementById(id).value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+            try {
+                const names=lines('lgNames'),items=lines('lgItems');
+                if(ladderImported){
+                    const record=(globalData.raid.history||[]).find(item=>raidHistoryKey(item)===ladderImported.key);
+                    if(!record || raidDistributionSignature(record)!==ladderImported.signature) throw new Error('회차 참석자 또는 분배 기록이 변경되었습니다. 명단을 다시 불러와주세요.');
+                    const eligible=new Set(raidRemaining(record));
+                    if(names.some(name=>!eligible.has(name)))throw new Error('연결된 회차의 미수령자만 참가할 수 있습니다. 일반 게임은 현재 참여자 명단을 불러와 진행해주세요.');
+                }
+                ladderSession={...createLadderModel(names,items),id:raidNewId(),source:ladderImported?{...ladderImported}:null,saved:false};
+                renderLadderBoard();lgStatus('상단 닉네임을 누르거나 전체 진행을 눌러주세요. 아직 확정 전입니다.');
+            }catch(error){lgStatus(error.message);}
+        }
+        function lgSvg(tag,attrs={},text) {
+            const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+            Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,value));
+            if(text!==undefined)node.textContent=text;return node;
+        }
+        function renderLadderBoard() {
+            const game=ladderSession;if(!game)return;
+            document.getElementById('lgArena').classList.remove('hidden');
+            const svg=document.getElementById('lgSvg');svg.replaceChildren();svg.setAttribute('width',game.width);svg.setAttribute('height',game.height);svg.setAttribute('viewBox',`0 0 ${game.width} ${game.height}`);
+            game.names.forEach((name,col)=>{
+                const x=70+col*125;
+                svg.appendChild(lgSvg('line',{x1:x,y1:85,x2:x,y2:510,stroke:'#334155','stroke-width':3}));
+                const button=lgSvg('g',{role:'button',tabindex:0,'aria-label':name+' 사다리 시작',style:'cursor:pointer'});
+                button.append(lgSvg('rect',{x:x-55,y:20,width:110,height:46,rx:12,fill:'#312e81',stroke:'#8b5cf6'}),lgSvg('text',{x,y:48,'text-anchor':'middle',fill:'#ede9fe','font-size':12,'font-weight':700},[...name].slice(0,10).join('')),lgSvg('title',{},name));
+                button.addEventListener('click',()=>runLadderPlayer(col));button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();runLadderPlayer(col);}});svg.appendChild(button);
+                const bottom=lgSvg('text',{id:'lgBottom'+col,x,y:550,'text-anchor':'middle',fill:'#64748b','font-size':12},'?');svg.appendChild(bottom);
+            });
+            game.rungs.forEach(r=>svg.appendChild(lgSvg('line',{x1:70+r.col*125,y1:110+r.row*10,x2:70+(r.col+1)*125,y2:110+r.row*10,stroke:'#475569','stroke-width':3})));
+            svg.appendChild(lgSvg('g',{id:'lgPaths'}));
+            renderLadderResults();updateLadderGameControls();
+        }
+        function updateLadderGameControls() {
+            const locked=ladderAnimating||ladderAuto||ladderSaving;
+            ['lgBuild','lgNames','lgItems','lgSource','lgAdmin'].forEach(id=>document.getElementById(id).disabled=locked);
+            document.getElementById('lgRunAll').disabled=locked||!isLadderAdmin||!ladderSession||ladderSession.revealed.length===ladderSession.names.length;
+            document.getElementById('lgConfirm').classList.toggle('hidden',!isLadderAdmin||!ladderSession||ladderSession.saved||ladderSession.revealed.length!==ladderSession.names.length);
+            document.getElementById('lgConfirm').disabled=locked;
+            document.getElementById('lgCopy').classList.toggle('hidden',!ladderSession?.saved);
+            document.getElementById('lgCopyText').classList.toggle('hidden',!ladderSession?.saved);
+        }
+        async function runLadderPlayer(index,auto=false) {
+            const game=ladderSession;
+            if(!game||!isLadderAdmin||ladderAnimating||ladderSaving||(ladderAuto&&!auto)||game.revealed.includes(index))return;
+            ladderAnimating=true;updateLadderGameControls();
+            const trace=game.traces[index];
+            const color=`hsl(${(index*137.5)%360} 85% 68%)`;
+            const path=lgSvg('path',{d:trace.points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' '),fill:'none',stroke:color,'stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
+            const marker=lgSvg('circle',{r:7,fill:color,stroke:'white','stroke-width':2});
+            const layer=document.getElementById('lgPaths');layer.append(path,marker);
+            const length=path.getTotalLength();path.style.strokeDasharray=String(length);path.style.strokeDashoffset=String(length);
+            const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            const duration=reduced?100:2600/Number(document.getElementById('lgSpeed').value||1);
+            const scroll=document.getElementById('lgScroll');
+            await new Promise(resolve=>{
+                let start;
+                function frame(now){
+                    if(start===undefined)start=now;
+                    const progress=Math.min(1,(now-start)/duration),point=path.getPointAtLength(length*progress);
+                    path.style.strokeDashoffset=String(length*(1-progress));marker.setAttribute('cx',point.x);marker.setAttribute('cy',point.y);
+                    if(point.x<scroll.scrollLeft+30||point.x>scroll.scrollLeft+scroll.clientWidth-30)scroll.scrollLeft=Math.max(0,point.x-scroll.clientWidth/2);
+                    if(progress<1)requestAnimationFrame(frame);else resolve();
+                }requestAnimationFrame(frame);
+            });
+            marker.remove();game.revealed.push(index);
+            const bottom=document.getElementById('lgBottom'+trace.end);bottom.textContent=[...trace.item].slice(0,11).join('');bottom.setAttribute('fill',trace.won?'#fbbf24':'#94a3b8');bottom.appendChild(lgSvg('title',{},trace.item));
+            ladderAnimating=false;renderLadderResults();updateLadderGameControls();
+            lgStatus(`${trace.name} → ${trace.item}${game.revealed.length===game.names.length?' · 전원 공개 완료! 결과를 확정해주세요.':''}`);
+        }
+        async function runAllLadderPlayers() {
+            if(!isLadderAdmin||!ladderSession||ladderAnimating||ladderAuto||ladderSaving)return;
+            ladderAuto=true;
+            try {for(let i=0;i<ladderSession.names.length;i++)await runLadderPlayer(i,true);}
+            finally{ladderAuto=false;updateLadderGameControls();}
+        }
+        function renderLadderResults() {
+            const game=ladderSession;if(!game)return;
+            document.getElementById('lgProgress').textContent=`참가 ${game.names.length}명 · 아이템 ${game.items.length}개 · 공개 ${game.revealed.length}/${game.names.length}명`;
+            const container=document.getElementById('lgResults');container.replaceChildren();
+            game.revealed.forEach(index=>{const row=game.traces[index],card=document.createElement('div');card.className=row.won?'rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200':'rounded-lg bg-slate-950 p-3 text-sm text-slate-400';card.textContent=`${row.won?'🎁':'·'} ${row.name}${memberClassText(row.name)} → ${row.item}`;container.appendChild(card);});
+        }
+        function ladderSavedText(game) {
+            return ['[KING] 사다리 게임 결과',game.source?.dateStr?`레이드: ${game.source.dateStr}`:'일반 사다리 게임',`참가 ${game.names.length}명 · 아이템 ${game.items.length}개`,'',...game.traces.map(row=>`${row.won?'🎁':'·'} ${row.item} → ${row.name}`),'',game.confirmedAt?'확정: '+new Date(game.confirmedAt).toLocaleString('ko-KR'):''].filter((line,i,arr)=>line!==''||arr[i-1]!=='').join('\n');
+        }
+        async function saveLadderGame() {
+            const game=ladderSession;
+            if(!isLadderAdmin||!game||game.saved||ladderAnimating||ladderAuto||ladderSaving||game.revealed.length!==game.names.length)return;
+            if(!confirm('이 사다리 결과를 확정하고 공유할까요? 회차에 연결된 당첨자는 해당 회차의 추가 게임에서 제외됩니다.'))return;
+            ladderSaving=true;updateLadderGameControls();
+            const confirmedAt=new Date().toISOString();
+            const stored={id:game.id,names:game.names,items:game.items,traces:game.traces.map(({name,item,won})=>({name,item,won})),source:game.source||null,confirmedAt};
+            try {
+                const response=await db.ref('kingSystemData').transaction(data=>{
+                    if(!data)return;
+                    if(data.ladderGames?.[game.id])return data;
+                    if(game.source){
+                        const matches=(data.raid?.history||[]).filter(item=>raidHistoryKey(item)===game.source.key);
+                        if(matches.length!==1||raidDistributionSignature(matches[0])!==game.source.signature)return;
+                        const record=matches[0],eligible=new Set(raidRemaining(record));
+                        if(game.names.some(name=>!eligible.has(name)))return;
+                        record.distributionAwards=[...raidAwards(record),...stored.traces.filter(row=>row.won).map(({name,item})=>({name,item,confirmedAt,gameId:game.id}))];
+                        record.distributionUpdatedAt=confirmedAt;
+                    }
+                    if(!data.ladderGames)data.ladderGames={};data.ladderGames[game.id]=stored;return data;
+                },undefined,false);
+                if(!response.committed)throw new Error('RAID_CHANGED');
+                const val=response.snapshot.val();globalData.ladderGames=val.ladderGames||{};if(val.raid)globalData.raid=val.raid;
+                game.saved=true;game.confirmedAt=confirmedAt;document.getElementById('lgCopyText').value=ladderSavedText(stored);refreshSavedLadderGames();
+                lgStatus('✓ 결과를 확정했습니다. 카카오톡용으로 복사할 수 있습니다.');
+            }catch(error){lgStatus(error.message==='RAID_CHANGED'?'참석 또는 분배 기록이 변경되어 저장하지 않았습니다. 명단을 다시 불러와주세요.':'저장하지 못했습니다. 연결 상태와 권한을 확인하고 다시 확정해주세요.');}
+            finally{ladderSaving=false;updateLadderGameControls();}
+        }
+        async function copyLadderGame() {
+            if(!ladderSession?.saved)return;
+            const field=document.getElementById('lgCopyText');
+            try{await navigator.clipboard.writeText(field.value);lgStatus('✓ 복사했습니다. 카카오톡에 붙여넣으세요.');}
+            catch(error){field.focus();field.select();lgStatus('텍스트를 선택했습니다. Ctrl+C 또는 길게 눌러 복사해주세요.');}
+        }
+        function refreshSavedLadderGames() {
+            const container=document.getElementById('lgSaved');if(!container)return;container.replaceChildren();
+            const legacy=globalData.raid.ladderResult;
+            if(legacy?.rows){const details=document.createElement('details');details.className='bg-slate-950 rounded-xl p-3';const title=document.createElement('summary');title.className='text-xs text-slate-400 cursor-pointer';title.textContent='이전 방식의 마지막 추첨 결과 (별도 보관)';const field=document.createElement('textarea');field.readOnly=true;field.rows=5;field.className='w-full mt-2 bg-slate-900 rounded-lg p-3 text-xs';field.value=[legacy.schedule||'이전 추첨',...legacy.rows.map(row=>`${row.item} → ${row.name}`)].join('\n');details.append(title,field);container.appendChild(details);}
+            const games=Object.values(globalData.ladderGames||{}).sort((a,b)=>String(b.confirmedAt).localeCompare(String(a.confirmedAt)));
+            if(!games.length){const p=document.createElement('p');p.className='text-xs text-slate-500';p.textContent='아직 확정된 게임이 없습니다.';container.appendChild(p);return;}
+            games.forEach(game=>{const details=document.createElement('details');details.className='bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2';const title=document.createElement('summary');title.className='cursor-pointer text-sm text-violet-200';title.textContent=`${game.source?.dateStr||'일반 게임'} · ${game.names.length}명 · ${new Date(game.confirmedAt).toLocaleString('ko-KR')}`;details.appendChild(title);const field=document.createElement('textarea');field.readOnly=true;field.rows=7;field.className='w-full p-3 bg-slate-900 rounded-lg text-xs mt-3';field.value=ladderSavedText(game);details.appendChild(field);const button=document.createElement('button');button.className='text-xs text-orange-300 mt-2';button.textContent='📋 결과 복사';button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(field.value);button.textContent='✓ 복사 완료';}catch(error){field.focus();field.select();button.textContent='선택된 텍스트를 직접 복사해주세요.';}});details.appendChild(button);container.appendChild(details);});
+        }
+        refreshLadderSources();refreshSavedLadderGames();
+
     </script>
 </body>
 </html>
